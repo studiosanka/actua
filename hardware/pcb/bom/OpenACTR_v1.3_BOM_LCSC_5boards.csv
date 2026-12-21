@@ -1,0 +1,26 @@
+﻿LCSC Part #,Quantity,Designator,Comment,Footprint,Needed,Minimum multiple (MOQ),Spare,Unit price USD (qty 1),Line total USD,Notes
+C55881,5,UBK1,XL4016E1 buck regulator,TO-220-5,5,1,0,1.0950,5.47,"Insulate any heatsink: the tab is the switching node, never ground it"
+C2041465,5,L1,"Bourns SRP1265A-220M 22uH (Isat 12A, Irms 9A, 32.5mohm)",SMD 13.5x12.5mm,5,1,0,1.1784,5.89,"Only surface-mount part. Large pads, hand-solders"
+C260256,5,D1,MBR1060 60V 10A Schottky,TO-220AC-2,5,1,0,0.4238,2.12,Catch diode. LOW STOCK on 2026-10-21 (95): order early
+C165672,5,CIN,470uF 50V electrolytic 105C 27mohm 2.05A@100kHz,D12.5xL20,5,1,0,0.4575,2.29,Buck input capacitor
+C3002380,5,COUT,1000uF 16V electrolytic 105C 28mohm 1.76A@100kHz,D10xL16,5,5,0,0.2263,1.13,Buck output capacitor
+C409823,20,"CC,C1,C2",1uF 50V X7R ceramic,Radial P=5.08,15,10,5,0.0680,1.36,Three per board (buck)
+C401238,10,CFF,33nF 63V film,Radial P=5,5,10,5,0.0609,0.61,Feed-forward across R2
+C410594,50,R2,6.2k 1% 1/4W,Axial,5,50,45,0.0121,0.60,"R2, sets the servo voltage with R1 (6.42 V as built). LOW STOCK on 2026-10-21 (50, the minimum): order first. 6.19k 1% is an equal substitute"
+C119328,50,R1,1.5k 1% 1/4W,Axial,5,50,45,0.0112,0.56,"R1, sets the servo voltage with R2"
+C223958,5,DPW1,P6KE30A TVS 25.6Vwm / 41.4Vc,DO-15,5,5,0,0.1847,0.92,Input protection (TVS). Not reverse-polarity protection
+C474952,10,"JPW1,JPW2",Screw terminal 2P 5.08mm,P=5.08,10,5,0,0.1933,1.93,"Power in and out, two per board"
+C474892,10,"JCN1,JCN2",Screw terminal 2P 3.5mm,P=3.5,10,5,0,0.1196,1.20,"CAN in and out, two per board"
+C9413,5,ULD1,LM2940CT-5.0/NOPB LDO,TO-220,5,1,0,2.6036,13.02,Straight-lead TO-220. Avoid C2866631 (formed leads)
+C342794,15,"CIN_LD,CCN1,CCN2",100nF 50V X7R ceramic,Radial P=5,15,5,0,0.0924,1.39,"Three per board (5 V regulator input, CAN chip)"
+C346942,10,COUT_LD,"47uF 25V electrolytic, low impedance",D5xL11,5,10,5,0.0832,0.83,5 V regulator output. Needs 22uF+ with ESR 0.1 to 1 ohm: no ceramic or polymer
+C2474,20,DLD1,1N5819 Schottky 40V 1A,DO-41,5,20,15,0.0378,0.76,Diode-OR of the 5 V rail with USB
+C640345,5,UCN1,MCP2562-E/P CAN transceiver,PDIP-8,5,1,0,2.3438,11.72,LOW STOCK on 2026-10-21 (87): order early
+C714282,100,RCN1,120R 5% 1/4W,Axial,5,100,95,0.0068,0.68,CAN termination: fit on the two end boards of a chain only. Boards: 1 needed for a lone board or 2 per chain; MOQ 100 covers any number of chains
+C52461,5,J1-J3,Male header 1x40 strip (cut): 3x 1x3 servo headers on Elbow,2.54mm,0,5,5,0.2310,1.16,"OPTIONAL, only if you want servos: 1x40 strips cut into 1x3 servo headers. MOQ 5 gives 13 headers per strip. Delete this line if no servos"
+C2932676,20,"JMC1,JMC2, JDR1,JDR2",Female header 1x15 2.54mm (cut to fit),2.54mm,20,5,0,0.1872,3.74,"Sockets for the ESP32-C6 and TMC2209, cut to fit. Four 1x15 strips per board"
+C157925,5,JDR3,"JST S4B-XH-A(LF)(SN) XH 4-pin header, right angle (side entry)",P=2.5 THT right angle,5,5,0,0.0911,0.46,Motor connector. Mating XH housing and crimps are not on LCSC
+C1580926,5,CDR1,100uF 50V electrolytic,Radial,5,5,0,0.1111,0.56,Stepper driver supply capacitor
+C119324,50,"RDR1, RSV1-RSV3",1k 1% 1/4W,Axial,5,50,45,0.0111,0.56,RDR1: one per board. Optional servo signal resistors (3 per servo board) come from the same pack of 50
+C119347,50,RDR2,10k 1% 1/4W,Axial,5,50,45,0.0113,0.56,Driver enable pull-up
+C551328,10,"SO1,SO3",M3x8 brass hex standoff female-female (Shuntian; 4.7 mm across flats),Hex 4.7 AF x 8 mm,10,10,0,0.0361,0.36,"Motor standoffs, two per board. M3 screws and washers not on this list"
