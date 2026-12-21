@@ -7,7 +7,10 @@ Super Mini.
 **Status:** it builds for all four roles, but it has **not been tested on hardware yet** and some modules
 are stubs. See [`joint_node/docs/README.md`](joint_node/docs/README.md) for what is real and what is not.
 
-To build one role (needs [PlatformIO](https://platformio.org/)):
+[`actr_core/`](actr_core/) is the new transport-independent core (packet codec, registry, router) that will
+replace `joint_node`. It is tested on a PC only. See [docs/firmware-architecture.md](../docs/firmware-architecture.md).
+
+To build one `joint_node` role (needs [PlatformIO](https://platformio.org/)):
 
 ```
 cd firmware/joint_node
