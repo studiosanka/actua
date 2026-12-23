@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace actr {
+namespace actua {
 
 class Transport {
 public:
@@ -16,4 +16,4 @@ public:
     virtual int read() = 0;
 };
 
-}  // namespace actr
+}  // namespace actua

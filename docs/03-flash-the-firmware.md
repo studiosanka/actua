@@ -6,7 +6,7 @@
 
 - **Flash with USB only.** Don't connect the 24 V supply or the motor while you flash.
 - Install [VS Code](https://code.visualstudio.com/) and the **PlatformIO** extension.
-- Get this repository (`git clone https://github.com/studiosanka/openACTR`) and open the folder `firmware/joint_node` in VS Code.
+- Get this repository (`git clone https://github.com/studiosanka/actua`) and open the folder `firmware/joint_node` in VS Code.
 
 ## Pick the right role
 

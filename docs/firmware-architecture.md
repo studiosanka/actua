@@ -1,8 +1,8 @@
-# ACTR firmware architecture (draft)
+# Actua firmware architecture (draft)
 
-**Status: design plus a tested core.** The packet codec, the parameter registry, the dispatcher and the router are written and pass host-side tests (`firmware/actr_core/tests/run.sh`). Nothing here has run on a board yet. The hardware drivers, the transports, the motion code, the web UI and the flasher are still to be written.
+**Status: design plus a tested core.** The packet codec, the parameter registry, the dispatcher and the router are written and pass host-side tests (`firmware/actua_core/tests/run.sh`). Nothing here has run on a board yet. The hardware drivers, the transports, the motion code, the web UI and the flasher are still to be written.
 
-ACTR is a joint controller for specialised robotics and automation. It is not tied to any one arm. The goals:
+Actua is a joint controller for specialised robotics and automation. It is not tied to any one arm. The goals:
 
 - One firmware image for every board. The node id and options are stored on the board, not compiled in.
 - Serial, BLE, WiFi and CAN carry the same messages, so a tool written for one works on all.
@@ -23,7 +23,7 @@ ACTR is a joint controller for specialised robotics and automation. It is not ti
   Transport: write(), read()└────────────────────────┘        └────────────────┘
 ```
 
-A **transport** only moves bytes (`firmware/actr_core/src/link/transport.h`). It knows nothing about packets or commands. Adding a transport means implementing `write()` and `read()`.
+A **transport** only moves bytes (`firmware/actua_core/src/link/transport.h`). It knows nothing about packets or commands. Adding a transport means implementing `write()` and `read()`.
 
 The **router** decodes packets from every transport, hands the ones for this node to the dispatcher, and forwards the rest. That is what makes any board a gateway. It learns which transport leads to which address from the `src` of incoming packets, and floods to the other links when it has not learned an address yet. It does not detect loops, so do not wire two gateways in a ring.
 
@@ -44,8 +44,8 @@ One packet layout for every transport (little-endian):
 | 8… | payload | 0 to 200 bytes |
 | last 2 | CRC-16 | CCITT-FALSE over all earlier bytes |
 
-- **Serial, BLE and WebSocket:** the packet is COBS-encoded and ends with a `0x00` byte. A receiver that sees garbage resynchronises at the next `0x00`. Bad CRC, wrong version or an oversize frame is dropped and counted.
-- **CAN:** the same packet is split into 8-byte CAN frames with a sequence header and reassembled at the far end. The CAN ID layout is **not specified yet**; it is a phase-4 task. The older `CAN_MESSAGE_PROTOCOL.md` describes the SixEyes arm test and is not the ACTR format.
+- **Serial, BLE and WebSocket:** the packet is COBS-encoded and ends with a `0x00` byte. A sender may put an extra `0x00` before a frame; receivers ignore empty frames, so it ends any stray text in front. A receiver that sees garbage resynchronises at the next `0x00`. Bad CRC, wrong version or an oversize frame is dropped and counted.
+- **CAN:** the same packet is split into 8-byte CAN frames with a sequence header and reassembled at the far end. The CAN ID layout is **not specified yet**; it is a phase-4 task. The older `CAN_MESSAGE_PROTOCOL.md` describes the SixEyes arm test and is not the Actua format.
 - **Replies:** the first payload byte is always a status (0 = ok). Non-zero also sets the error flag.
 - **Broadcast:** every node applies a broadcast command, but only a PING is answered, so a bus of nodes does not all reply at once.
 
@@ -74,7 +74,7 @@ Parameter flags: `1` persist to NVS, `2` live (no reboot), `4` read-only.
 ## 5. Planned layout
 
 ```
-firmware/actr_core/
+firmware/actua_core/
   src/core/     frame, registry, dispatcher, router                  (written, tested)
   src/link/     transport.h; later serial/, ble/, ws/, can/
   src/hal/      board pins, CAN/UART/PWM wrappers
@@ -119,7 +119,7 @@ The flow is: **choose a release, choose the settings, choose the port, flash.**
 
 Later updates use OTA over the existing link, with two partitions, a hash check and rollback. OTA over CAN works but is slow, so it comes last.
 
-**Not yet checked:** that the C6 Super Mini enters the bootloader reliably from the browser, and how it behaves when the board is already running the ACTR firmware. Both need a real board.
+**Not yet checked:** that the C6 Super Mini enters the bootloader reliably from the browser, and how it behaves when the board is already running the Actua firmware. Both need a real board.
 
 ## 9. WiFi
 
@@ -128,9 +128,9 @@ The ESP32-C6 has WiFi, so the board can serve this same page itself and talk Web
 ## 10. Roadmap
 
 1. Core: codec, registry, dispatcher, router, host tests. **Done.**
-2. NVS persistence for flagged parameters, and the USB serial transport.
-3. A minimal schema-driven page, to prove the contract on a real board.
-4. Stepper and servo features, ported from the proven bench code.
+2. NVS persistence for flagged parameters, and the USB serial transport. **Done, checked on an ESP32-C6.**
+3. A minimal schema-driven page, to prove the contract on a real board. **Written (`firmware/actua_core/web/`); protocol tested against a simulator, page not yet tried on a board.**
+4. Stepper and servo features, ported from the proven bench code, plus ESC output and the safety layer. **Written (firmware 0.2.0); logic tested on a PC, not yet run on a motor.**
 5. CAN transport and gateway forwarding, with the CAN framing specified.
 6. BLE and WiFi transports.
 7. Graphs and diagnostics.

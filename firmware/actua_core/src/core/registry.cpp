@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace actr {
+namespace actua {
 
 size_t valTypeSize(ValType t) {
     switch (t) {
@@ -78,15 +78,18 @@ Status Registry::get(uint16_t id, uint8_t* out, size_t* outLen) const {
     return Status::Ok;
 }
 
-Status Registry::set(uint16_t id, const uint8_t* in, size_t len) {
+Status Registry::set(uint16_t id, const uint8_t* in, size_t len) { return apply(id, in, len, true); }
+Status Registry::setQuiet(uint16_t id, const uint8_t* in, size_t len) { return apply(id, in, len, false); }
+
+Status Registry::apply(uint16_t id, const uint8_t* in, size_t len, bool notify) {
     const Param* p = findParam(id);
     if (!p) return Status::UnknownId;
-    if (p->flags & PARAM_READONLY) return Status::ReadOnly;
+    if ((p->flags & PARAM_READONLY) && notify) return Status::ReadOnly;
     if (len != valTypeSize(p->type)) return Status::BadLength;
     double v = toNumber(p->type, in);
     if (isnan(v) || v < p->min || v > p->max) return Status::OutOfRange;
     memcpy(p->ptr, in, len);
-    if (onChange_) onChange_(*p);
+    if (notify && onChange_) onChange_(*p);
     return Status::Ok;
 }
 
@@ -127,4 +130,4 @@ size_t Registry::schemaJson(char* out, size_t cap, const char* fwVersion, uint8_
     return w.ok ? w.n : 0;
 }
 
-}  // namespace actr
+}  // namespace actua

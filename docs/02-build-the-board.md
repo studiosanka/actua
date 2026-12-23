@@ -1,5 +1,5 @@
 # Build the board
-**Status: draft.** Adapted from the SixEyes build guide, because OpenACTR is the same board. The photos are from a SixEyes build. Check every part name against the **silkscreen on your board**. The silkscreen is always right.
+**Status: draft.** Adapted from the SixEyes build guide, because Actua is the same board. The photos are from a SixEyes build. Check every part name against the **silkscreen on your board**. The silkscreen is always right.
 
 Every step starts with a table of the parts it needs, and each photo has its instructions beside it. Renders of the board and photos of the bare board are in the [board pictures](images/README.md).
 

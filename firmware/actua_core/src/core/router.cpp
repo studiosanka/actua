@@ -1,6 +1,6 @@
 #include "router.h"
 
-namespace actr {
+namespace actua {
 
 bool Router::addTransport(Transport* t) {
     if (n_ >= MAX_TRANSPORTS || !t) return false;
@@ -58,4 +58,4 @@ bool Router::send(Packet p) {
     return true;
 }
 
-}  // namespace actr
+}  // namespace actua

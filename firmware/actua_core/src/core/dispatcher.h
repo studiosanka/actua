@@ -11,7 +11,7 @@
 #include "frame.h"
 #include "registry.h"
 
-namespace actr {
+namespace actua {
 
 constexpr uint16_t CMD_PING = 0x0001;
 constexpr uint16_t CMD_HELLO = 0x0002;
@@ -21,8 +21,8 @@ constexpr uint16_t CMD_PARAM_SET = 0x0011;
 
 class Dispatcher {
 public:
-    static constexpr size_t SCHEMA_MAX = 3072;
-    static constexpr size_t SCHEMA_CHUNK = 128;
+    static constexpr size_t SCHEMA_MAX = 6144;
+    static constexpr size_t SCHEMA_CHUNK = 192;
 
     Dispatcher(Registry& reg, uint8_t nodeId, const char* fwVersion)
         : reg_(reg), node_(nodeId), fw_(fwVersion) {}
@@ -33,12 +33,17 @@ public:
     // Returns true and fills `reply` if `in` is a request for this node.
     bool handle(const Packet& in, Packet& reply);
 
+    // Number of commands addressed to this node (or broadcast) so far. Used as the host heartbeat: the safety
+    // code stops motion when this stops counting up.
+    uint32_t handled() const { return handled_; }
+
 private:
     Registry& reg_;
     uint8_t node_;
     const char* fw_;
     char schema_[SCHEMA_MAX];
     size_t schemaLen_ = 0;
+    uint32_t handled_ = 0;
 };
 
-}  // namespace actr
+}  // namespace actua

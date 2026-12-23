@@ -1,12 +1,12 @@
-# OpenACTR
+# Actua
 
 **One hub for every actuator.**
 
-OpenACTR is an open-source actuator controller: a closed-loop stepper driver, adjustable servo power and a CAN bus on one hand-solderable board. Put one on each mechanism and daisy-chain them.
+Actua is an open-source actuator controller: a closed-loop stepper driver, adjustable servo power and a CAN bus on one hand-solderable board. Put one on each mechanism and daisy-chain them.
 
-A competition robot can have a dozen mechanisms, and each one wants a motor, a driver, an encoder and a way to talk to the rest of the robot. OpenACTR puts all of that on one board, so each mechanism gets one board and one two-wire bus.
+A competition robot can have a dozen mechanisms, and each one wants a motor, a driver, an encoder and a way to talk to the rest of the robot. Actua puts all of that on one board, so each mechanism gets one board and one two-wire bus.
 
-The board is the Universal Joint PCB from [SixEyes](https://github.com/studiosanka/sixeyes), where four of them drive the arm. OpenACTR is that same board (v1.3), documented and offered on its own.
+The board is the Universal Joint PCB from [SixEyes](https://github.com/studiosanka/sixeyes), where four of them drive the arm. Actua is that same board (v1.3), documented and offered on its own.
 
 | Front | Back |
 |:-:|:-:|
@@ -87,4 +87,4 @@ The designs, decisions and review are by the Studio Sanka team.
 |---|---|
 | Project Lead, PCB design and firmware | Vincent Santosa ([@markantosa](https://github.com/markantosa)) |
 
-OpenACTR is a [Studio Sanka](https://github.com/studiosanka) project (SK-02).
+Actua is a [Studio Sanka](https://github.com/studiosanka) project (SK-02).

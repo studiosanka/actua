@@ -1,6 +1,6 @@
 # Hardware
 
-Everything needed to build the OpenACTR board: the KiCad project, the manufacturing files and the bill of materials.
+Everything needed to build the Actua board: the KiCad project, the manufacturing files and the bill of materials.
 
 | Front | Back |
 |:-:|:-:|

@@ -1,5 +1,5 @@
 # Order the parts
-**Status: draft.** Adapted from the SixEyes guide, because OpenACTR is the same board. The screenshots are from a SixEyes order, and the prices come from the SixEyes price survey (October 2026), so treat them as rough estimates.
+**Status: draft.** Adapted from the SixEyes guide, because Actua is the same board. The screenshots are from a SixEyes order, and the prices come from the SixEyes price survey (October 2026), so treat them as rough estimates.
 
 Three orders: the **PCB** from JLCPCB (step 1), the **electronic parts** from LCSC (step 2), then **the modules and wire** (step 3). Build as many boards as you have mechanisms: one board for each stepper.
 
@@ -36,7 +36,7 @@ The board is 52 x 60 mm. Order the number you need, plus a spare. JLCPCB sells a
 
 Resistors, capacitors, regulators, the CAN chip, the inductor, terminals, headers and the two standoffs. Download the list for how many boards you are building. Each file already has the **minimum order quantities** (MOQs) applied, so you can upload it as it is:
 
-- [1 board](../hardware/pcb/bom/OpenACTR_v1.3_BOM_LCSC_1board.csv) · [5 boards](../hardware/pcb/bom/OpenACTR_v1.3_BOM_LCSC_5boards.csv) · [20 boards, for a club or class](../hardware/pcb/bom/OpenACTR_v1.3_BOM_LCSC_20boards.csv)
+- [1 board](../hardware/pcb/bom/Actua_v1.3_BOM_LCSC_1board.csv) · [5 boards](../hardware/pcb/bom/Actua_v1.3_BOM_LCSC_5boards.csv) · [20 boards, for a club or class](../hardware/pcb/bom/Actua_v1.3_BOM_LCSC_20boards.csv)
 
 Many small parts are only sold in packs (50 resistors, 10 capacitors and so on), so one board costs a lot more than a fifth of five. The **Spare** column shows what you will have left over. These files are made from the SixEyes [`v1.3_BOM_LCSC.csv`](../hardware/pcb/bom/v1.3_BOM_LCSC.csv) and its checked MOQs, with the servo parts marked optional.
 

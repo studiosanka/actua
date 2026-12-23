@@ -9,7 +9,7 @@
 #include "dispatcher.h"
 #include "frame.h"
 
-namespace actr {
+namespace actua {
 
 class Router {
 public:
@@ -45,4 +45,4 @@ private:
     uint32_t forwarded_ = 0;
 };
 
-}  // namespace actr
+}  // namespace actua

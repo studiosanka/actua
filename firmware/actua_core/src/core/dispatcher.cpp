@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-namespace actr {
+namespace actua {
 
 static void fail(Packet& r, Status s) {
     r.payload[0] = (uint8_t)s;
@@ -13,6 +13,7 @@ static void fail(Packet& r, Status s) {
 bool Dispatcher::handle(const Packet& in, Packet& r) {
     if (in.type != Type::Cmd) return false;
     if (in.dst != node_ && in.dst != ADDR_BROADCAST) return false;
+    handled_++;
 
     r = Packet();
     r.type = Type::Reply;
@@ -85,4 +86,4 @@ bool Dispatcher::handle(const Packet& in, Packet& r) {
     return true;
 }
 
-}  // namespace actr
+}  // namespace actua

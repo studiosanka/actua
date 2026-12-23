@@ -1,4 +1,4 @@
-// Host-side tests for the ACTR core. No hardware needed: ./run.sh
+// Host-side tests for the Actua core. No hardware needed: ./run.sh
 #include <stdio.h>
 #include <string.h>
 
@@ -10,7 +10,7 @@
 #include "../src/core/registry.h"
 #include "../src/core/router.h"
 
-using namespace actr;
+using namespace actua;
 
 static int g_fail = 0, g_checks = 0;
 #define CHECK(c)                                                      \

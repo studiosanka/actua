@@ -1,4 +1,4 @@
-// ACTR wire format: one packet layout for every transport.
+// Actua wire format: one packet layout for every transport.
 //
 // Raw packet (little-endian):
 //   [0] ver<<4 | flags     version in the high nibble, flags in the low nibble
@@ -17,7 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace actr {
+namespace actua {
 
 constexpr uint8_t PROTO_VERSION = 1;
 constexpr size_t HEADER_LEN = 8;
@@ -76,4 +76,4 @@ private:
     uint32_t crcErrors_ = 0, badFrames_ = 0, overflows_ = 0;
 };
 
-}  // namespace actr
+}  // namespace actua

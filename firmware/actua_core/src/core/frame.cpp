@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-namespace actr {
+namespace actua {
 
 uint16_t crc16(const uint8_t* data, size_t n) {
     uint16_t crc = 0xFFFF;
@@ -117,4 +117,4 @@ bool StreamDecoder::feed(uint8_t byte, Packet& out) {
     return true;
 }
 
-}  // namespace actr
+}  // namespace actua

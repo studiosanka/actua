@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace actr {
+namespace actua {
 
 enum class Status : uint8_t {
     Ok = 0,
@@ -63,6 +63,9 @@ public:
     // Writes valTypeSize bytes to out. out must hold at least 4 bytes.
     Status get(uint16_t id, uint8_t* out, size_t* outLen) const;
     Status set(uint16_t id, const uint8_t* in, size_t len);
+    // Same checks as set() but does not call the change hook (used when restoring saved values at boot).
+    Status setQuiet(uint16_t id, const uint8_t* in, size_t len);
+    const Param* paramAt(size_t i) const { return i < nParams_ ? &params_[i] : nullptr; }
 
     // Called after every successful set (persistence, apply to hardware).
     void setOnChange(void (*fn)(const Param&)) { onChange_ = fn; }
@@ -74,10 +77,11 @@ public:
     size_t commandCount() const { return nCmds_; }
 
 private:
+    Status apply(uint16_t id, const uint8_t* in, size_t len, bool notify);
     Param params_[MAX_PARAMS];
     Command cmds_[MAX_COMMANDS];
     size_t nParams_ = 0, nCmds_ = 0;
     void (*onChange_)(const Param&) = nullptr;
 };
 
-}  // namespace actr
+}  // namespace actua
