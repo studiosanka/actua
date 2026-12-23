@@ -45,18 +45,20 @@ One packet layout for every transport (little-endian):
 | last 2 | CRC-16 | CCITT-FALSE over all earlier bytes |
 
 - **Serial, BLE and WebSocket:** the packet is COBS-encoded and ends with a `0x00` byte. A sender may put an extra `0x00` before a frame; receivers ignore empty frames, so it ends any stray text in front. A receiver that sees garbage resynchronises at the next `0x00`. Bad CRC, wrong version or an oversize frame is dropped and counted.
-- **CAN:** the same packet is split into 8-byte CAN frames with a sequence header and reassembled at the far end. The CAN ID layout is **not specified yet**; it is a phase-4 task. The older `CAN_MESSAGE_PROTOCOL.md` describes the SixEyes arm test and is not the Actua format.
+- **CAN:** the same packet is split into 8-byte CAN frames with a sequence header and reassembled at the far end. The CAN ID layout is **not specified yet**; it is a later task. The older `CAN_MESSAGE_PROTOCOL.md` describes the SixEyes arm test and is not the Actua format.
 - **Replies:** the first payload byte is always a status (0 = ok). Non-zero also sets the error flag.
 - **Broadcast:** every node applies a broadcast command, but only a PING is answered, so a bus of nodes does not all reply at once.
 
 Reserved command ids (below 0x0100): `0x0001` PING, `0x0002` HELLO, `0x0003` SCHEMA_READ, `0x0010` PARAM_GET, `0x0011` PARAM_SET. Feature commands start at `0x0100`.
+
+Stream packets (type 4) carry telemetry the board sends on its own. Stream id 1 is the axis stream, 23 bytes, little endian: `u32 t_ms, f32 pos_deg, f32 target_deg, f32 speed_dps, u8 flags (1 moving, 2 enabled, 4 fault), u8 driver temperature level, f32 chip temperature C, u8 tmc status`. It is switched on with the `stream hz` command and stops by itself after 5 s of host silence.
 
 ## 3. Self-describing device
 
 On connect the page sends HELLO, then reads the schema in chunks with SCHEMA_READ. The schema is JSON:
 
 ```json
-{"proto":1,"fw":"0.1.0","node":2,
+{"proto":1,"fw":"0.3.0","node":2,
  "params":[{"id":1,"name":"motor.current_ma","type":"u16","min":100,"max":2000,"unit":"mA","flags":3}],
  "cmds":[{"id":256,"name":"move_to","args":"axis:u8,deg:f32"}]}
 ```
@@ -76,14 +78,15 @@ Parameter flags: `1` persist to NVS, `2` live (no reboot), `4` read-only.
 ```
 firmware/actua_core/
   src/core/     frame, registry, dispatcher, router                  (written, tested)
-  src/link/     transport.h; later serial/, ble/, ws/, can/
-  src/hal/      board pins, CAN/UART/PWM wrappers
-  src/drivers/  tmc2209, as5600, servo_pwm
-  src/motion/   axis (trajectory, closed loop), servo bank, timed waypoint buffer
-  src/safety/   heartbeat, e-stop, fault state machine
-  src/diag/     telemetry streams, TMC status, bus statistics
-  src/app/      main.cpp: wires the modules together and nothing else
+  src/link/     transport.h, serial_transport.h (written); later ble/, ws/, can/
+  src/hal/      board pins
+  src/drivers/  tmc2209, servo/ESC PWM (written); as5600 later
+  src/motion/   step generator and axis units (written); later closed loop, timed waypoint buffer
+  src/safety/   fault state machine (written); heartbeat and e-stop live in app/main.cpp
+  src/app/      main.cpp, parameter store (NVS)
   tests/        host-side tests, no hardware needed
+  tools/        actua_probe.py (board checker), make_release.py (builds the web flasher image)
+  web/          the control page, flash panel, vendored esptool-js, firmware/manifest.json
 ```
 
 ## 6. Motion model
@@ -119,6 +122,8 @@ The flow is: **choose a release, choose the settings, choose the port, flash.**
 
 Later updates use OTA over the existing link, with two partitions, a hash check and rollback. OTA over CAN works but is slow, so it comes last.
 
+The implementation is `web/flash.js` with a vendored esptool-js 0.7.1 (not `esp-web-tools`) and `tools/make_release.py`, which merges the bootloader, partitions and app into one image written at address 0. The manifest lists each release with its size and sha256, and the page checks the hash before flashing.
+
 **Not yet checked:** that the C6 Super Mini enters the bootloader reliably from the browser, and how it behaves when the board is already running the Actua firmware. Both need a real board.
 
 ## 9. WiFi
@@ -129,12 +134,12 @@ The ESP32-C6 has WiFi, so the board can serve this same page itself and talk Web
 
 1. Core: codec, registry, dispatcher, router, host tests. **Done.**
 2. NVS persistence for flagged parameters, and the USB serial transport. **Done, checked on an ESP32-C6.**
-3. A minimal schema-driven page, to prove the contract on a real board. **Written (`firmware/actua_core/web/`); protocol tested against a simulator, page not yet tried on a board.**
-4. Stepper and servo features, ported from the proven bench code, plus ESC output and the safety layer. **Written (firmware 0.2.0); logic tested on a PC, not yet run on a motor.**
-5. CAN transport and gateway forwarding, with the CAN framing specified.
-6. BLE and WiFi transports.
-7. Graphs and diagnostics.
-8. Web flashing, then OTA.
+3. A schema-driven page, to prove the contract on a real board. **Done, tried on a board.**
+4. Stepper and servo features, ported from the proven bench code, plus ESC output and the safety layer. **Done (0.2.0), checked on a board with a stepper and a servo; ESC modes and the BOOT-button stop untested.**
+5. Live graphs (position, speed, temperature) from a telemetry stream. **Written (0.3.0); tested on a PC, not yet seen on a board.** The richer panels in section 7 (current, StallGuard, CAN load) are not built.
+6. Flashing from the page. **Written (esptool-js, `web/flash.js`); not yet tried in a browser on a board.** OTA is not started.
+7. CAN transport and gateway forwarding, with the CAN framing specified.
+8. BLE and WiFi transports, then AS5600 closed loop and waypoints.
 
 ## 11. Known risks
 

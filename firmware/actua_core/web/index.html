@@ -39,6 +39,12 @@
   .note { color:var(--dim); font-size:13px; }
   #log { height:190px; overflow:auto; background:#0b0f14; border:1px solid var(--line); border-radius:7px; padding:8px; font:12px/1.5 ui-monospace,Consolas,monospace; white-space:pre-wrap; }
   #log .tx { color:#7fb2ff; } #log .rx { color:#7be0a8; } #log .msg { color:var(--dim); } #log .bad { color:var(--bad); }
+  canvas.plot { width:100%; height:150px; display:block; background:#0b0f14; border:1px solid var(--line); border-radius:7px; margin-top:6px; }
+  .legend { font-size:12px; color:var(--dim); margin-top:10px; } .legend i { display:inline-block; width:10px; height:3px; margin:0 5px 3px 12px; vertical-align:middle; }
+  .legend i:first-child { margin-left:0; }
+  select { background:#0f141b; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:inherit; }
+  progress { width:100%; height:8px; accent-color:var(--acc); }
+  #flashLog { max-height:110px; overflow:auto; font:12px/1.4 ui-monospace,Consolas,monospace; color:var(--dim); white-space:pre-wrap; }
   #unsupported { display:none; border-color:var(--bad); }
 </style>
 </head>
@@ -71,6 +77,37 @@
     <p class="note">After <b>reboot</b> or <b>factory_reset</b> the board restarts and its USB port reappears: click Connect again.</p>
   </div>
 
+  <div class="card" id="graphCard" hidden>
+    <h2>Live graphs</h2>
+    <div class="row" style="border:0;padding-top:0">
+      <button id="gPause">Pause</button><button id="gClear">Clear</button><button id="gCsv">Save CSV</button>
+      <label class="note">window <select id="gWin"><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select></label>
+      <label class="note">rate <select id="gHz"><option>2</option><option selected>10</option><option>20</option><option>50</option></select> Hz</label>
+      <span class="note" id="gNow"></span>
+    </div>
+    <div class="legend"><i style="background:#3b82f6"></i>position <i style="background:#f5a524"></i>target</div>
+    <canvas class="plot" id="gPos"></canvas>
+    <div class="legend"><i style="background:#34c77b"></i>speed</div>
+    <canvas class="plot" id="gSpd"></canvas>
+    <div class="legend"><i style="background:#ef5b5b"></i>chip temperature <i style="background:#b57bee"></i>driver temperature level (0 to 4, 4 = 157 &deg;C warning)</div>
+    <canvas class="plot" id="gTmp"></canvas>
+    <p class="note">Data comes from the board's telemetry stream (the <b>stream</b> command), which this page switches on while connected and the board switches off by itself after 5 s of silence.</p>
+  </div>
+
+  <div class="card">
+    <h2>Flash firmware</h2>
+    <div class="row" style="border:0;padding-top:0">
+      <label class="note">release <select id="fwSel"></select></label>
+      <label class="note">node id <input type="number" id="fwNode" min="1" max="254" placeholder="keep"></label>
+      <button id="btnFlash" class="primary">Flash...</button>
+    </div>
+    <div class="note" id="fwInfo"></div>
+    <progress id="fwBar" value="0" max="1"></progress>
+    <div id="flashMsg" class="note"></div>
+    <div id="flashLog"></div>
+    <p class="note">Writes a full image (bootloader, partitions, app) to an ESP32-C6 over USB with esptool-js. Needs Chrome or Edge on http://localhost or https://. Disconnects this page first. Afterwards click Connect again; a node id typed here is applied then.</p>
+  </div>
+
   <div class="card">
     <h2>Console</h2>
     <div id="log"></div>
@@ -83,6 +120,57 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 if (!('serial' in navigator)) { $('unsupported').style.display = 'block'; $('btnConnect').disabled = true; }
+
+// ---- live graphs ----
+const G = { pts: [], paused: false, t0: null };
+function plotChart(cv, series, win, fixed) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const pts = G.pts; if (!pts.length) return;
+  const tEnd = pts[pts.length - 1].t, tStart = tEnd - win, vis = pts.filter(p => p.t >= tStart);
+  let lo = Infinity, hi = -Infinity;
+  for (const p of vis) for (const s of series) { const v = p[s.k]; if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  if (fixed) { lo = fixed[0]; hi = fixed[1]; }
+  if (!isFinite(lo)) return;
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.08; if (!fixed) { lo -= pad; hi += pad; }
+  const L = 46, R = 8, T = 6, B = 16, x = (t) => L + (t - tStart) / win * (W - L - R), y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  c.font = '11px system-ui'; c.fillStyle = '#8b97a6'; c.strokeStyle = '#222a34'; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v); c.beginPath(); c.moveTo(L, yy); c.lineTo(W - R, yy); c.stroke(); c.textAlign = 'right'; c.fillText(v.toFixed(Math.abs(hi - lo) < 10 ? 1 : 0), L - 5, yy + 4); }
+  c.textAlign = 'center'; for (let i = 0; i <= 4; i++) c.fillText('-' + (win * (4 - i) / 4).toFixed(0) + 's', L + (W - L - R) * i / 4, H - 3);
+  for (const s of series) {
+    c.strokeStyle = s.col; c.lineWidth = 1.6; c.beginPath();
+    vis.forEach((p, i) => { const xx = x(p.t), yy = y(p[s.k]); i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }); c.stroke();
+  }
+}
+function drawGraphs() {
+  const w = +$('gWin').value;
+  plotChart($('gPos'), [{ k: 'target', col: '#f5a524' }, { k: 'pos', col: '#3b82f6' }], w);
+  plotChart($('gSpd'), [{ k: 'speed', col: '#34c77b' }], w);
+  plotChart($('gTmp'), [{ k: 'chipTemp', col: '#ef5b5b' }], w);
+}
+function onStream(payload) {
+  const s = Actua.parseStream(payload); if (!s) return;
+  if (G.t0 === null || s.t < G.t0) { G.t0 = s.t; G.pts = []; }   // the board restarted: its clock went back
+  $('gNow').textContent = 'pos ' + s.pos.toFixed(1) + '\u00b0  speed ' + s.speed.toFixed(0) + '\u00b0/s  chip ' + s.chipTemp.toFixed(1) + '\u00b0C  driver level ' + s.tmcTemp + (s.fault ? '  FAULT' : '');
+  if (G.paused) return;
+  G.pts.push(s);
+  while (G.pts.length > 6000) G.pts.shift();
+  if (!G.raf) G.raf = requestAnimationFrame(() => { G.raf = 0; drawGraphs(); });
+}
+async function startStream() {
+  const c = info.schema.cmds.find(x => x.name === 'stream');
+  $('graphCard').hidden = !c;
+  if (c) try { await session.runCommand(c, [$('gHz').value]); } catch (e) { log('stream refused: ' + e.message, 'bad'); }
+}
+$('gPause').onclick = () => { G.paused = !G.paused; $('gPause').textContent = G.paused ? 'Resume' : 'Pause'; };
+$('gClear').onclick = () => { G.pts = []; drawGraphs(); };
+$('gWin').onchange = drawGraphs; window.addEventListener('resize', drawGraphs);
+$('gHz').onchange = () => { if (session) startStream(); };
+$('gCsv').onclick = () => {
+  const rows = ['t_s,pos_deg,target_deg,speed_dps,moving,enabled,fault,driver_temp_level,chip_temp_c'].concat(G.pts.map(p => [p.t, p.pos, p.target, p.speed, +p.moving, +p.enabled, +p.fault, p.tmcTemp, p.chipTemp].join(',')));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'actua-telemetry.csv'; a.click();
+};
 
 let port = null, reader = null, session = null, info = null, pollTimer = null, polling = false, closing = false;
 const ctl = {};   // param id -> { p, set(value), disp }
@@ -108,7 +196,7 @@ async function connect() {
     if (polling && !$('showPoll').checked) return;
     log(dir + '  node ' + (dir === 'tx' ? p.dst : p.src) + '  id 0x' + p.id.toString(16).padStart(4, '0') + '  seq ' + p.seq + (p.payload.length ? '  [' + hex(p.payload) + ']' : ''), dir);
   };
-  session.onPacket = (p) => log('packet type ' + p.type + ' id 0x' + p.id.toString(16) + ' [' + hex(p.payload) + ']');
+  session.onPacket = (p) => p.type === Actua.T.STREAM ? onStream(p.payload) : log('packet type ' + p.type + ' id 0x' + p.id.toString(16) + ' [' + hex(p.payload) + ']');
   closing = false;
   readLoop();
   setStatus(false, 'connecting...');
@@ -123,6 +211,13 @@ async function connect() {
   render();
   $('btnEstop').hidden = !info.schema.cmds.some(c => c.name === 'estop');
   await refresh(true);
+  const pend = localStorage.getItem('actuaPendingNode');
+  if (pend) {
+    localStorage.removeItem('actuaPendingNode');
+    const np = info.schema.params.find(p => p.name === 'device.node_id');
+    if (np && +pend !== info.node) { await send(np, +pend, document.createElement('span')); log('applied node id ' + pend + ' from the flash panel'); }
+  }
+  await startStream();
   pollTimer = setInterval(() => refresh(false), 1000);
 }
 
@@ -136,13 +231,14 @@ async function readLoop() {
 
 async function disconnect() {
   closing = true;
+  if (session && info && info.schema.cmds.some(c => c.name === 'stream')) { try { await session.runCommand(info.schema.cmds.find(c => c.name === 'stream'), [0]); } catch (e) {} }
   clearInterval(pollTimer); pollTimer = null;
   try { if (reader) await reader.cancel(); } catch (e) {}
   try { if (port) await port.close(); } catch (e) {}
   port = null; session = null;
   $('btnConnect').disabled = false; $('btnDisconnect').disabled = true;
   setStatus(false, 'not connected');
-  for (const id of ['infoCard', 'paramCard', 'cmdCard']) $(id).hidden = true;
+  for (const id of ['infoCard', 'paramCard', 'cmdCard', 'graphCard']) $(id).hidden = true;
   $('btnEstop').hidden = true;
 }
 
@@ -239,6 +335,7 @@ function cmdRow(c) {
   return row;
 }
 
+window.actuaDisconnect = disconnect;
 $('btnConnect').onclick = connect;
 $('btnDisconnect').onclick = disconnect;
 $('btnEstop').onclick = async () => {   // no confirmation: this must be one click
@@ -247,5 +344,6 @@ $('btnEstop').onclick = async () => {   // no confirmation: this must be one cli
 };
 $('btnClear').onclick = () => { $('log').innerHTML = ''; };
 </script>
+<script src="flash.js"></script>
 </body>
 </html>

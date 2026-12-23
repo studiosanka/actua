@@ -57,13 +57,16 @@ You also need a TMC2209 module (BIGTREETECH V1.2 or MKS V2.0 only), an ESP32-C6 
 | Folder | What is in it |
 |---|---|
 | [`hardware/`](hardware/) | KiCad project, libraries, manufacturing files, schematic PDF and bills of materials |
-| [`firmware/joint_node/`](firmware/joint_node/) | The firmware that runs on every board (PlatformIO) |
+| [`firmware/actua_core/`](firmware/actua_core/) | The Actua firmware: stepper, servo and ESC outputs, safety, USB serial protocol, and a browser page to control, graph and flash a board (PlatformIO) |
+| [`firmware/joint_node/`](firmware/joint_node/) | The earlier SixEyes arm firmware (base, shoulder and elbow roles). Builds, but is not run on hardware |
+| [`hardware/case/`](hardware/case/) | A two-piece 3D-printable case: the print files (STL) and the scripts that generate them |
 | [`docs/`](docs/) | Build guides and the [PCB design reference](docs/reference/v1.3_PCB_Design_Reference.md) |
 
 ## Known limits
 
-- The firmware is still named for the SixEyes arm (base, shoulder and elbow roles). The same firmware runs on every board; each board's role sets its node ID.
-- The `joint_node` firmware in this repository documents its Bluetooth link, stop button and saved motions as written but not yet run on real hardware (see the [firmware README](firmware/joint_node/docs/README.md)). The bench results in the status table were obtained with separate test firmware, which is not in this repository yet.
+- `actua_core` is the firmware to start with. It has been run on real boards over USB with a stepper and a servo; the ESC modes, the BOOT-button stop, closed loop with the encoder, CAN and Bluetooth are not tested or not written yet (see its [handoff](firmware/actua_core/HANDOFF.md)).
+- `joint_node` is still named for the SixEyes arm (base, shoulder and elbow roles).
+- The `joint_node` firmware in this repository documents its Bluetooth link, stop button and saved motions as written but not yet run on real hardware (see the [firmware README](firmware/joint_node/docs/README.md)). Some bench results in the status table (CAN, Bluetooth, closed loop) were obtained with separate test firmware that is not in this repository.
 - The encoder is meant to read a magnet on the rear shaft of an ordinary single-shaft NEMA 17. This is not yet checked on a real motor.
 - The BOOT button is a software stop. A real emergency stop must be a switch or a plug in the power lead.
 

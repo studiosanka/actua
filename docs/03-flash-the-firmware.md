@@ -1,4 +1,6 @@
-# 5. Flash the firmware
+# 3. Flash the firmware
+
+**Recommended: the Actua firmware.** [`firmware/actua_core`](../firmware/actua_core/) is the firmware that has been run on real boards. Its Flash panel writes a release from Chrome or Edge with no tools to install: serve `firmware/actua_core/web/` (see its [README](../firmware/actua_core/README.md)), open the page, choose the release, click Flash and pick the board's port. Or build it with PlatformIO: `pio run -e actua_c6 -t upload` inside `firmware/actua_core`. The rest of this page describes the older `joint_node` firmware.
 
 **Status: draft.** The firmware builds for all four board roles, but it has **not been tested on a real SixEyes board yet**, and the motor movement and homing are written but have never run on a real motor (see [what works](#what-works-today)). Flashing and checking that the driver answers does work today.
 

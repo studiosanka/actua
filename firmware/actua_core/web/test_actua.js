@@ -25,6 +25,13 @@ const check = (name, ok, detail = '') => { console.log((ok ? 'PASS  ' : 'FAIL  '
     check('bool round trip', (await s.getParam(by['demo.enable'])) === true);
     const rb = info.schema.cmds.find(c => c.name === 'reboot');
     check('command runs', !!(await s.runCommand(rb)));
+    const streams = [];
+    s.onPacket = (p) => { if (p.type === A.T.STREAM) streams.push(A.parseStream(p.payload)); };
+    await s.runCommand(info.schema.cmds.find(c => c.name === 'stream'), [20]);
+    await s.getParam(by['demo.value']);
+    await new Promise(r => setTimeout(r, 200));
+    const st = streams[streams.length - 1];
+    check('telemetry stream decodes', st && st.pos === 12.5 && st.target === 90 && st.speed === -3.25 && st.moving && st.enabled && !st.fault && st.tmcTemp === 1 && st.chipTemp === 41.5 && st.tmcStatus === 16, st ? JSON.stringify(st) : 'no stream packet');
     check('codec round trips a frame with zeros', (() => { const f = A.buildFrame(1, 0, 5, 0, 0, [0, 0, 1, 0]); const p = A.parseFrame(f.subarray(1, f.length - 1)); return p && p.payload.length === 4; })());
   } catch (e) { console.log('FAIL  ' + e.message); fails++; }
   sim.kill();

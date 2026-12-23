@@ -1,0 +1,15 @@
+{
+  "releases": [
+    {
+      "id": "c6-0.3.0",
+      "name": "Actua 0.3.0 (ESP32-C6)",
+      "version": "0.3.0",
+      "chip": "esp32c6",
+      "file": "actua_c6-0.3.0.bin",
+      "size": 363472,
+      "sha256": "84d4baa123fca563c159872b58863ad361f2d661ff707899daa4d8235e543df4",
+      "built": "2026-12-24",
+      "notes": "Stepper axis, servo/ESC outputs, safety, telemetry stream"
+    }
+  ]
+}

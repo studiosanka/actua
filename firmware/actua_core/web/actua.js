@@ -115,6 +115,16 @@
     }
   }
 
-  const api = { crc16, cobsEncode, cobsDecode, buildFrame, parseFrame, pack, unpack, Session, T, CMD, STATUS, FLAG, HOST, BROADCAST };
+  // Telemetry stream (type Stream, id 1), 23 bytes: u32 t_ms, f32 pos_deg, f32 target_deg, f32 speed_dps,
+  // u8 flags (bit0 moving, bit1 enabled, bit2 fault), u8 tmc temperature level, f32 chip temperature C, u8 tmc status.
+  function parseStream(payload) {
+    if (payload.length < 23) return null;
+    const v = new DataView(Uint8Array.from(payload).buffer);
+    return { t: v.getUint32(0, true) / 1000, pos: v.getFloat32(4, true), target: v.getFloat32(8, true), speed: v.getFloat32(12, true),
+             moving: !!(payload[16] & 1), enabled: !!(payload[16] & 2), fault: !!(payload[16] & 4), tmcTemp: payload[17],
+             chipTemp: v.getFloat32(18, true), tmcStatus: payload[22] };
+  }
+
+  const api = { parseStream, crc16, cobsEncode, cobsDecode, buildFrame, parseFrame, pack, unpack, Session, T, CMD, STATUS, FLAG, HOST, BROADCAST };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Actua = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

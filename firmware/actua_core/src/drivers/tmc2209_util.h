@@ -31,6 +31,16 @@ inline uint8_t tmcStatusFlags(uint32_t drvStatus) {
     return f;
 }
 
+// Temperature level from DRV_STATUS: 0 below 120 C, 1 at least 120 C, 2 at least 143 C, 3 at least 150 C, 4 at least 157 C
+// (bits t120, t143, t150, t157). The chip reports thresholds, not a measured temperature.
+inline uint8_t tmcTempLevel(uint32_t drvStatus) {
+    if (drvStatus & (1UL << 11)) return 4;
+    if (drvStatus & (1UL << 10)) return 3;
+    if (drvStatus & (1UL << 9)) return 2;
+    if (drvStatus & (1UL << 8)) return 1;
+    return 0;
+}
+
 // Largest valid microstep setting (1, 2, 4 ... 256) that does not exceed v.
 inline uint16_t tmcValidMicrosteps(uint16_t v) {
     uint16_t m = 1;

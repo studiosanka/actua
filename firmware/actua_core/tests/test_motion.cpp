@@ -193,6 +193,8 @@ static void testTmcAndUnits() {
     CHECK(tmcStatusFlags(1) == TMC_OTPW);
     CHECK(tmcStatusFlags((1UL << 1) | (1UL << 31)) == (TMC_OT | TMC_STANDSTILL));
     CHECK(tmcStatusFlags(1UL << 3) == TMC_SHORT && tmcStatusFlags(1UL << 7) == TMC_OPEN_LOAD);
+    CHECK(tmcTempLevel(0) == 0 && tmcTempLevel(1UL << 8) == 1 && tmcTempLevel(1UL << 9) == 2 &&
+          tmcTempLevel(1UL << 10) == 3 && tmcTempLevel((1UL << 11) | (1UL << 8)) == 4);
     CHECK(tmcValidMicrosteps(1) == 1 && tmcValidMicrosteps(7) == 4 && tmcValidMicrosteps(16) == 16 &&
           tmcValidMicrosteps(255) == 128 && tmcValidMicrosteps(256) == 256 && tmcValidMicrosteps(0) == 1);
 

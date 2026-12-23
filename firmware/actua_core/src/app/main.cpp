@@ -29,12 +29,12 @@
 
 using namespace actua;
 
-static const char* FW_VERSION = "0.2.0";
+static const char* FW_VERSION = "0.3.0";
 
 // ------------------------------------------------------------------------------------------ ids
 enum : uint16_t {
-  P_NODE = 1, P_UPTIME = 2, P_CRC_ERR = 5, P_BAD_FRAMES = 6, P_HEAP = 7,
-  P_MOTOR_MA = 10, P_HOLD_PCT = 11, P_MICROSTEPS = 12, P_STEALTH = 13, P_TMC_ONLINE = 14, P_TMC_STATUS = 15,
+  P_NODE = 1, P_UPTIME = 2, P_CRC_ERR = 5, P_BAD_FRAMES = 6, P_HEAP = 7, P_CHIP_TEMP = 8,
+  P_MOTOR_MA = 10, P_HOLD_PCT = 11, P_MICROSTEPS = 12, P_STEALTH = 13, P_TMC_ONLINE = 14, P_TMC_STATUS = 15, P_TMC_TEMP = 16,
   P_GEAR = 20, P_INVERT = 21, P_VMAX = 22, P_ACCEL = 23, P_POS = 24, P_TARGET = 25, P_SPEED = 26, P_MOVING = 27, P_ENABLED = 28,
   P_TIMEOUT = 30, P_FAULT = 31,
   P_OUT_FREQ = 40, P_SERVO_MIN = 41, P_SERVO_MAX = 42, P_ESC_MIN = 43, P_ESC_MAX = 44, P_ESC_ARM = 45,
@@ -43,7 +43,7 @@ enum : uint16_t {
 enum : uint16_t {
   C_REBOOT = 0x0100, C_FACTORY_RESET = 0x0101,
   C_ENABLE = 0x0110, C_MOVE_TO = 0x0111, C_MOVE_BY = 0x0112, C_STOP = 0x0113, C_ESTOP = 0x0114, C_SET_ZERO = 0x0115,
-  C_CLEAR_FAULT = 0x0120, C_TMC_REINIT = 0x0121, C_OUT_ENABLE = 0x0130,
+  C_CLEAR_FAULT = 0x0120, C_TMC_REINIT = 0x0121, C_OUT_ENABLE = 0x0130, C_STREAM = 0x0140,
 };
 constexpr int NUM_OUT = 3;
 
@@ -55,7 +55,10 @@ static uint16_t g_motor_ma = 500;       // a low, safe first-power-up current; r
 static uint8_t g_hold_pct = 30;
 static uint16_t g_microsteps = 16;
 static uint8_t g_stealth = 0;
-static uint8_t g_tmc_online = 0, g_tmc_status = 0;
+static uint8_t g_tmc_online = 0, g_tmc_status = 0, g_tmc_temp = 0;
+static float g_chip_temp = 0;
+static uint8_t g_stream_hz = 0;        // telemetry stream rate, 0 = off (never on at boot)
+static uint16_t g_stream_seq = 0;
 
 static float g_gear = 1.0f;             // motor turns per output turn; read at boot, so the scale cannot change mid-run
 static float g_gear_applied = 1.0f;
@@ -228,6 +231,31 @@ static Status cmdOutEnable(const uint8_t* a, uint8_t n, uint8_t*, uint8_t*) {
   return g_ch[i].enable(millis(), pwmCfg()) ? Status::Ok : Status::CmdFailed;   // fails when the mode is off
 }
 
+// Telemetry stream: packets of type Stream, id 1, sent to the host at hz (1..50). Off at boot; the page turns it on.
+// Payload (little endian, 23 bytes): u32 t_ms, f32 pos_deg, f32 target_deg, f32 speed_dps, u8 flags (bit0 moving,
+// bit1 enabled, bit2 fault), u8 tmc temperature level, f32 chip temperature C, u8 tmc status flags.
+static Status cmdStream(const uint8_t* a, uint8_t n, uint8_t*, uint8_t*) {
+  if (n != 1) return Status::BadLength;
+  if (a[0] > 50) return Status::OutOfRange;
+  g_stream_hz = a[0];
+  return Status::Ok;
+}
+static void sendStream(uint32_t now) {
+  Packet p;
+  p.type = Type::Stream;
+  p.src = g_disp.nodeId();
+  p.dst = ADDR_HOST;
+  p.seq = g_stream_seq++;
+  p.id = 1;
+  float s = spd(), pos = stepsToDeg(g_sg.position(), s), tgt = stepsToDeg(g_sg.target(), s), v = g_sg.speedStepsPerSec() / s;
+  uint8_t flags = (g_sg.running() ? 1 : 0) | (g_enabled ? 2 : 0) | (g_faults.active() ? 4 : 0);
+  uint8_t* o = p.payload;
+  memcpy(o, &now, 4); memcpy(o + 4, &pos, 4); memcpy(o + 8, &tgt, 4); memcpy(o + 12, &v, 4);
+  o[16] = flags; o[17] = g_tmc_temp; memcpy(o + 18, &g_chip_temp, 4); o[22] = g_tmc_status;
+  p.len = 23;
+  g_router.send(p);
+}
+
 // ------------------------------------------------------------------------------------------ registration
 static const char* const OUT_NAMES[NUM_OUT][5] = {
   {"out1.mode", "out1.angle_deg", "out1.throttle_pct", "out1.pulse_us", "out1.state"},
@@ -241,6 +269,7 @@ static void addParams() {
   g_reg.addParam({P_NODE, "device.node_id", ValType::U8, 1, 254, "", PL, &g_node});
   g_reg.addParam({P_UPTIME, "device.uptime_s", ValType::U32, 0, U32MAX, "s", RO, &g_uptime_s});
   g_reg.addParam({P_HEAP, "device.free_heap", ValType::U32, 0, U32MAX, "B", RO, &g_heap});
+  g_reg.addParam({P_CHIP_TEMP, "device.chip_temp_c", ValType::F32, -100, 200, "C", RO, &g_chip_temp});
   g_reg.addParam({P_CRC_ERR, "link.crc_errors", ValType::U32, 0, U32MAX, "", RO, &g_crc_err});
   g_reg.addParam({P_BAD_FRAMES, "link.bad_frames", ValType::U32, 0, U32MAX, "", RO, &g_bad_frames});
 
@@ -250,6 +279,7 @@ static void addParams() {
   g_reg.addParam({P_STEALTH, "motor.stealthchop", ValType::Bool, 0, 1, "", PL, &g_stealth});
   g_reg.addParam({P_TMC_ONLINE, "tmc.online", ValType::Bool, 0, 1, "", RO, &g_tmc_online});
   g_reg.addParam({P_TMC_STATUS, "tmc.status", ValType::U8, 0, 255, "flags", RO, &g_tmc_status});
+  g_reg.addParam({P_TMC_TEMP, "tmc.temp_level", ValType::U8, 0, 4, "0 to 4", RO, &g_tmc_temp});
 
   g_reg.addParam({P_GEAR, "axis.gear_ratio", ValType::F32, 0.01f, 10000, "reboot", PARAM_PERSIST, &g_gear});
   g_reg.addParam({P_INVERT, "axis.invert_dir", ValType::Bool, 0, 1, "", PL, &g_invert});
@@ -290,6 +320,7 @@ static void addParams() {
   g_reg.addCommand({C_CLEAR_FAULT, "clear_fault", "", cmdClearFault});
   g_reg.addCommand({C_TMC_REINIT, "tmc_reinit", "", cmdTmcReinit});
   g_reg.addCommand({C_OUT_ENABLE, "out_enable", "ch:u8,on:u8", cmdOutEnable});
+  g_reg.addCommand({C_STREAM, "stream", "hz:u8", cmdStream});
 }
 
 // ------------------------------------------------------------------------------------------ setup / loop
@@ -342,7 +373,9 @@ static void monitorDriver(uint32_t now) {
   if (now - lastCheck < 250) return;
   lastCheck = now;
   if (g_tmc.online()) {
-    g_tmc_status = tmcStatusFlags(g_tmc.drvStatus());
+    uint32_t drv = g_tmc.drvStatus();
+    g_tmc_status = tmcStatusFlags(drv);
+    g_tmc_temp = tmcTempLevel(drv);
     if (g_enabled) {
       if (g_tmc_status & TMC_OT) raiseFault(Fault::DriverOvertemp);
       else if (g_tmc_status & TMC_SHORT) raiseFault(Fault::DriverShort);
@@ -405,11 +438,18 @@ void loop() {
     g_speed_dps = g_sg.speedStepsPerSec() / s;
     g_moving = g_sg.running() ? 1 : 0;
   }
+  // Telemetry stream; stops by itself when the host has been silent for 5 s.
+  static uint32_t lastStream = 0;
+  if (g_stream_hz) {
+    if (hostTimedOut(now, g_last_activity, 5000)) g_stream_hz = 0;
+    else if (now - lastStream >= 1000u / g_stream_hz) { lastStream = now; sendStream(now); }
+  }
   static uint32_t lastSlow = 0;
   if (now - lastSlow >= 250) {
     lastSlow = now;
     g_uptime_s = now / 1000;
     g_heap = ESP.getFreeHeap();
+    g_chip_temp = temperatureRead();
     g_crc_err = g_router.decoder(0).crcErrors();
     g_bad_frames = g_router.decoder(0).badFrames();
   }
