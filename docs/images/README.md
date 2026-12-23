@@ -10,6 +10,16 @@
 
 The Super Mini and TMC2209 modules are not shown in their sockets.
 
+## In the case (renders)
+
+| | |
+|:-:|:-:|
+| <img src="actua-exploded.webp" alt="Exploded view of the board, case and motor" width="300"><br>**Exploded.** Cover, TMC2209 module, board, two standoffs, frame, motor. | <img src="actua-enclosure-iso.webp" alt="The case cover" width="300"><br>**The cover.** Window over the driver module, vents, logo. |
+| <img src="actua-six-jobs.webp" alt="Board in its case on a motor with wires" width="300"><br>**On a motor,** with power, CAN and servo wires. | <img src="actua-board-chain.webp" alt="Three boards daisy-chained" width="300"><br>**Daisy-chained** over CAN, the last driving three servos. |
+| <img src="actua-buck.webp" alt="Board used as a buck converter" width="300"><br>**As a buck converter** only. | |
+
+These are renders. The case has not been printed yet (see the [case README](../../hardware/case/README.md)).
+
 ## The bare board
 
 | Front | Back |

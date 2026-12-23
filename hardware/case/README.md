@@ -9,6 +9,8 @@ A two-piece, support-free printable case for the joint board.
 
 Files are in `out/`: `cover_print.stl` and `frame_print.stl` (already in print orientation), `cover.step`, `frame.step`, `assembly.step` and `preview.png`.
 
+<img src="../../docs/images/actua-exploded.webp" alt="Exploded render: cover, driver module, board, standoffs, frame, motor" width="260"> <img src="../../docs/images/actua-enclosure-iso.webp" alt="Render of the cover" width="420">
+
 **Status: not printed yet.** Everything below is checked in software only (see "What was checked"). Print the small test first (see "Before the full print").
 
 ## Design

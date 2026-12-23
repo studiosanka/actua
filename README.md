@@ -14,6 +14,10 @@ The board is the Universal Joint PCB from [SixEyes](https://github.com/studiosan
 
 *3D renders of the board on a NEMA 17 motor (the motor is drawn transparent). The Super Mini and TMC2209 modules are not shown in their sockets.*
 
+<img src="docs/images/actua-six-jobs.webp" alt="A board in its case on a NEMA 17, with power, CAN and servo wires" width="620">
+
+*Render: a board in the optional 3D-printable case on a NEMA 17, with power and CAN in, and servo outputs.*
+
 ## What it does
 
 | | |
@@ -25,6 +29,14 @@ The board is the Universal Joint PCB from [SixEyes](https://github.com/studiosan
 | **Bluetooth per board** | ESP32-C6 Super Mini, plugged into sockets so it can be reflashed or replaced. |
 | **Hand-solderable** | Through-hole parts and socketed modules. The one exception is a large inductor with big pads. |
 | **Or just a buck converter** | Leave off the control parts and use it as an adjustable buck converter board. |
+
+<img src="docs/images/actua-board-chain.webp" alt="Three boards daisy-chained over CAN, the last driving three servos" width="760">
+
+*Render: boards daisy-chained on one two-wire bus. Two drive steppers; the last drives three servos.*
+
+<img src="docs/images/actua-buck.webp" alt="A board used only as a buck converter" width="380">
+
+*Render: a board used only as an adjustable buck converter.*
 
 Size: 52 × 60 mm. Parts from LCSC, boards from JLCPCB.
 
