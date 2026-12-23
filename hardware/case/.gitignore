@@ -1,0 +1,12 @@
+__pycache__/
+# generated and large (rebuild with the scripts, see README.md)
+out/blender/
+out/*.blend
+out/*.blend1
+out/assembly*.step
+out/*_in_case*.step
+out/*_clean.step
+out/preview_assembly.png
+# superseded: wrong motor placement, replaced by build_clean_pcb.py + build_case_assembly.py
+build_assembly.py
+preview_assembly.py
